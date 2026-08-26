@@ -150,6 +150,31 @@
           }
         }
       },
+      "github_sync": {
+        "heading": "GitHub Sync",
+        "description": "Link GitHub pull requests to work items and keep their state in sync as PRs move through review.",
+        "title": "GitHub Sync",
+        "project": "Project",
+        "select_project": "Select a project",
+        "states": {
+          "todo": "Todo (PR opened as draft)",
+          "in_progress": "In Progress (PR ready for review)",
+          "in_review": "In Review (reviewer requested)",
+          "done": "Done (PR merged)"
+        },
+        "select_state": "Select a state",
+        "save": "Save",
+        "toasts": {
+          "updated": {
+            "title": "GitHub sync settings updated",
+            "message": "The state mapping has been successfully saved"
+          },
+          "not_updated": {
+            "title": "GitHub sync settings not updated",
+            "message": "The state mapping could not be saved"
+          }
+        }
+      },
       "api_tokens": {
         "heading": "Access Tokens",
         "description": "Generate secure API tokens to integrate your data with external systems and applications.",

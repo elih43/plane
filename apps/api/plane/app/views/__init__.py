@@ -232,6 +232,8 @@ from .webhook.base import (
     WebhookSecretRegenerateEndpoint,
 )
 
+from .github_sync import GithubSyncStateMappingEndpoint
+
 from .error_404 import custom_404_view
 
 from .notification.base import MarkAllReadNotificationViewSet

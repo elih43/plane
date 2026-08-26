@@ -31,6 +31,7 @@ from .issue import (
     RelatedIssueSerializer,
 )
 from .state import StateLiteSerializer, StateSerializer
+from .github_sync import GithubSyncStateMappingAPISerializer
 from .cycle import (
     CycleSerializer,
     CycleIssueSerializer,
