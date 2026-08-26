@@ -15,6 +15,8 @@ from .state import (
     StateDetailAPIEndpoint,
 )
 
+from .github_sync import GithubSyncStateMappingAPIEndpoint
+
 from .issue import (
     WorkspaceIssueAPIEndpoint,
     IssueListCreateAPIEndpoint,

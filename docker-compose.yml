@@ -153,6 +153,16 @@ services:
       MINIO_ROOT_USER: ${AWS_ACCESS_KEY_ID}
       MINIO_ROOT_PASSWORD: ${AWS_SECRET_ACCESS_KEY}
 
+  github-sync:
+    container_name: github-sync
+    build:
+      context: ./apps/github-sync
+    restart: always
+    env_file:
+      - ./apps/github-sync/.env
+    depends_on:
+      - api
+
   # Comment this if you already have a reverse proxy running
   proxy:
     container_name: proxy
@@ -176,6 +186,7 @@ services:
       - api
       - space
       - admin
+      - github-sync
 
 volumes:
   pgdata:

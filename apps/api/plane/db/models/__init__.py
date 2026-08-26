@@ -65,6 +65,7 @@ from .state import State, StateGroup, DEFAULT_STATES
 from .user import Account, Profile, User, BotTypeEnum
 from .view import IssueView
 from .webhook import Webhook, WebhookLog
+from .github_sync import GithubSyncStateMapping
 from .workspace import (
     Workspace,
     WorkspaceBaseModel,
