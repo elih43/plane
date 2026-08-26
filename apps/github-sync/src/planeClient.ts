@@ -6,7 +6,7 @@ interface IssueLink {
   metadata?: Record<string, unknown> | null;
 }
 
-interface IssueListItem {
+interface IssueByIdentifier {
   id: string;
   sequence_id: number;
 }
@@ -48,25 +48,26 @@ async function planeFetch(path: string, init: RequestInit = {}): Promise<Respons
 }
 
 /**
- * Finds the issue matching a project's numeric sequence_id.
- * Falls back to listing all project issues and matching client-side, since
- * server-side sequence_id filtering isn't confirmed across Plane versions.
+ * Finds an issue directly by its human-readable identifier (e.g. "BAKE-269").
+ * This hits Plane's single-issue-by-identifier endpoint, which is a targeted
+ * lookup — not the project's paginated issues list. That list endpoint was
+ * measured at 13+ seconds for a project with a few hundred issues (and its
+ * `sequence_id` query param doesn't actually filter server-side), which is
+ * what caused GitHub's webhook delivery timeout in the first place.
  */
-export async function findIssueBySequenceId(projectId: string, sequenceId: number): Promise<IssueListItem | null> {
-  const res = await planeFetch(`${baseUrl(projectId)}/issues/?sequence_id=${sequenceId}`);
-  const data = (await res.json()) as { results?: IssueListItem[] } | IssueListItem[];
-  const results = Array.isArray(data) ? data : (data.results ?? []);
-  const direct = results.find((issue) => issue.sequence_id === sequenceId);
-  if (direct) return direct;
-
-  const all = await listAllIssues(projectId);
-  return all.find((issue) => issue.sequence_id === sequenceId) ?? null;
-}
-
-async function listAllIssues(projectId: string): Promise<IssueListItem[]> {
-  const res = await planeFetch(`${baseUrl(projectId)}/issues/`);
-  const data = (await res.json()) as { results?: IssueListItem[] } | IssueListItem[];
-  return Array.isArray(data) ? data : (data.results ?? []);
+export async function findIssueByIdentifier(
+  projectIdentifier: string,
+  sequenceId: number
+): Promise<IssueByIdentifier | null> {
+  const res = await fetch(`${workspaceUrl()}/issues/${projectIdentifier}-${sequenceId}/`, {
+    headers: { "X-Api-Key": env.planeApiToken },
+  });
+  if (res.status === 404) return null;
+  if (!res.ok) {
+    const body = await res.text().catch(() => "");
+    throw new Error(`Plane API GET issue-by-identifier failed: ${res.status} ${body}`);
+  }
+  return (await res.json()) as IssueByIdentifier;
 }
 
 /**

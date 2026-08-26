@@ -1,6 +1,6 @@
 import { parseWorkItem } from "./parseWorkItem";
 import { getProjectConfig, StateKey } from "./stateMap";
-import { createIssueLink, findIssueBySequenceId, updateIssueState } from "./planeClient";
+import { createIssueLink, findIssueByIdentifier, updateIssueState } from "./planeClient";
 import { shouldApplyState } from "./stateRank";
 
 export interface PullRequestPayload {
@@ -43,13 +43,15 @@ export async function handlePullRequestEvent(payload: PullRequestPayload): Promi
     return;
   }
 
-  const projectConfig = await getProjectConfig(ref.projectIdentifier);
+  const [projectConfig, issue] = await Promise.all([
+    getProjectConfig(ref.projectIdentifier),
+    findIssueByIdentifier(ref.projectIdentifier, ref.sequenceId),
+  ]);
+
   if (!projectConfig) {
     console.log(`No GitHub sync config found for project "${ref.projectIdentifier}", skipping`);
     return;
   }
-
-  const issue = await findIssueBySequenceId(projectConfig.projectId, ref.sequenceId);
   if (!issue) {
     console.log(`No issue found for ${ref.projectIdentifier}-${ref.sequenceId}, skipping`);
     return;
