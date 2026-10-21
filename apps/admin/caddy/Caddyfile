@@ -9,8 +9,24 @@
 :3000 {
 	root * /usr/share/caddy/html
 
-	# Per-client-IP rate limiting for static asset requests
-	rate_limit {
+	# Build output under /god-mode/assets/ has content-hashed names, so it can be cached
+	# forever and skip the rate limit. `file` keeps a missing chunk (stale tab after a
+	# deploy) from being served as the SPA fallback with an immutable header.
+	@hashed {
+		path /god-mode/assets/*
+		file
+	}
+	@unhashed {
+		not {
+			path /god-mode/assets/*
+			file
+		}
+	}
+	header @hashed Cache-Control "public, max-age=31536000, immutable"
+	header @unhashed Cache-Control "no-cache"
+
+	# Per-client-IP rate limiting for everything else
+	rate_limit @unhashed {
 		zone static {
 			key {client_ip}
 			events 300
