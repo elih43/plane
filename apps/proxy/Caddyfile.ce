@@ -30,6 +30,27 @@
 
 	reverse_proxy /static/* api:8000
 
+	# Remote MCP for claude.ai custom connectors, which can only do OAuth or no
+	# auth. The unguessable path is the credential: Caddy injects the Plane API
+	# key and workspace, so anyone holding the URL has that key's access.
+	# Stays off unless MCP_SECRET_PATH is set to at least 32 characters.
+	@mcp {
+		path /{$MCP_SECRET_PATH}/*
+		expression `'{$MCP_SECRET_PATH}'.size() >= 32`
+	}
+	handle @mcp {
+		# route keeps strip-then-rewrite order (Caddy otherwise runs rewrite first)
+		route {
+			uri strip_prefix /{$MCP_SECRET_PATH}
+			rewrite * /http/api-key{uri}
+			reverse_proxy plane-mcp:8211 {
+				header_up Authorization "Bearer {$MCP_PLANE_API_KEY}"
+				header_up X-Workspace-Slug "{$MCP_WORKSPACE_SLUG}"
+				flush_interval -1
+			}
+		}
+	}
+
 	reverse_proxy /* web:3000
 }
 

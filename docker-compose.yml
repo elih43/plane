@@ -133,6 +133,24 @@ services:
     depends_on:
       - api
 
+  # Remote MCP server, reached only through the proxy's secret path
+  plane-mcp:
+    container_name: plane-mcp
+    build:
+      context: ./apps/mcp
+    restart: always
+    environment:
+      PLANE_BASE_URL: ${MCP_PLANE_BASE_URL:-}
+      PLANE_INTERNAL_BASE_URL: http://api:8000
+      # The server builds its OAuth app even when only the api-key endpoint is
+      # used, and refuses to start without these. CE has no OAuth provider, so
+      # placeholders are enough; the OAuth endpoints never succeed here.
+      PLANE_OAUTH_PROVIDER_CLIENT_ID: unused
+      PLANE_OAUTH_PROVIDER_CLIENT_SECRET: unused
+      PLANE_OAUTH_PROVIDER_BASE_URL: ${MCP_PLANE_BASE_URL:-}
+    depends_on:
+      - api
+
   # Comment this if you already have a reverse proxy running
   proxy:
     container_name: proxy
@@ -150,12 +168,16 @@ services:
       CERT_ACME_CA: ${CERT_ACME_CA:-https://acme-v02.api.letsencrypt.org/directory}
       CERT_ACME_DNS: ${CERT_ACME_DNS}
       TRUSTED_PROXIES: ${TRUSTED_PROXIES:-0.0.0.0/0}
+      MCP_SECRET_PATH: ${MCP_SECRET_PATH:-}
+      MCP_PLANE_API_KEY: ${MCP_PLANE_API_KEY:-}
+      MCP_WORKSPACE_SLUG: ${MCP_WORKSPACE_SLUG:-}
     depends_on:
       - web
       - api
       - space
       - admin
       - github-sync
+      - plane-mcp
 
 volumes:
   redisdata:
