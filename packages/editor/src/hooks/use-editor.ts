@@ -7,6 +7,8 @@
 import { useEditorState, useEditor as useTiptapEditor } from "@tiptap/react";
 import { useImperativeHandle, useEffect } from "react";
 import type { MarkdownStorage } from "tiptap-markdown";
+// constants
+import { CORE_EDITOR_META } from "@/constants/meta";
 // extensions
 import { CoreEditorExtensions } from "@/extensions";
 // helpers
@@ -88,10 +90,10 @@ export const useEditor = (props: TEditorHookProps) => {
       onTransaction: () => {
         onTransaction?.();
       },
-      onUpdate: ({ editor, transaction }) => {
+      onUpdate: ({ editor: updatedEditor, transaction }) => {
         // Check if this update is only due to migration update
         const isMigrationUpdate = transaction?.getMeta("uniqueIdOnlyChange") === true;
-        onChange?.(editor.getJSON(), editor.getHTML(), { isMigrationUpdate });
+        onChange?.(updatedEditor.getJSON(), updatedEditor.getHTML(), { isMigrationUpdate });
       },
       onDestroy: () => handleEditorReady?.(false),
       onFocus: onEditorFocus,
@@ -104,13 +106,16 @@ export const useEditor = (props: TEditorHookProps) => {
     // value is null when intentionally passed where syncing is not yet
     // supported and value is undefined when the data from swr is not populated
     if (value == null) return;
-    if (editor) {
-      const { uploadInProgress: isUploadInProgress } = editor.storage.utility;
-      if (!editor.isDestroyed && !isUploadInProgress) {
+    // A destroyed editor (e.g. being recreated after `editable` flips) has its storage reset to {}
+    if (editor && !editor.isDestroyed) {
+      const isUploadInProgress = editor.storage.utility?.uploadInProgress;
+      if (!isUploadInProgress) {
         try {
-          editor.commands.setContent(value, false, {
-            preserveWhitespace: true,
-          });
+          editor
+            .chain()
+            .setMeta(CORE_EDITOR_META.SKIP_FILE_DELETION, true)
+            .setContent(value, { emitUpdate: false, parseOptions: { preserveWhitespace: true } })
+            .run();
           if (editor.state.selection) {
             const docLength = editor.state.doc.content.size;
             const relativePosition = Math.min(editor.state.selection.from, docLength - 1);
@@ -125,7 +130,7 @@ export const useEditor = (props: TEditorHookProps) => {
 
   // update assets upload status
   useEffect(() => {
-    if (!editor) return;
+    if (!editor || editor.isDestroyed) return;
     const assetsUploadStatus = fileHandler.assetsUploadStatus;
     editor.commands.updateAssetsUploadStatus?.(assetsUploadStatus);
   }, [editor, fileHandler.assetsUploadStatus]);
@@ -133,8 +138,8 @@ export const useEditor = (props: TEditorHookProps) => {
   // subscribe to assets list changes
   const assetsList = useEditorState({
     editor,
-    selector: ({ editor }) => ({
-      assets: editor?.storage.utility?.assetsList ?? [],
+    selector: ({ editor: currentEditor }) => ({
+      assets: currentEditor?.storage.utility?.assetsList ?? [],
     }),
   });
   // trigger callback when assets list changes

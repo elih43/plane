@@ -9,6 +9,7 @@ import { observer } from "mobx-react";
 import { Logo } from "@plane/blocks/emoji-icon-picker";
 import { PagesOutline } from "@makeplane/propel/icons";
 // plane imports
+import { useTranslation } from "@plane/i18n";
 import { getPageName } from "@plane/utils";
 // components
 import { ListItem } from "@/components/core/list";
@@ -26,6 +27,8 @@ type TPageListBlock = {
 
 export const PageListBlock = observer(function PageListBlock(props: TPageListBlock) {
   const { pageId, storeType } = props;
+  // plane hooks
+  const { t } = useTranslation();
   // refs
   const parentRef = useRef(null);
   // hooks
@@ -42,15 +45,16 @@ export const PageListBlock = observer(function PageListBlock(props: TPageListBlo
   return (
     <ListItem
       prependTitleElement={
-        <>
+        <span className="grid size-6 shrink-0 place-items-center">
           {logo_props?.in_use ? (
             <Logo logo={logo_props} size={16} type="lucide" />
           ) : (
-            <PagesOutline className="h-4 w-4 text-tertiary" />
+            <PagesOutline className="size-4 text-tertiary" />
           )}
-        </>
+        </span>
       }
-      title={getPageName(name)}
+      title={getPageName(name, t("untitled"))}
+      leftElementClassName="gap-2"
       itemLink={getRedirectionLink()}
       actionableItems={<BlockItemAction page={page} parentRef={parentRef} storeType={storeType} />}
       isMobile={isMobile}

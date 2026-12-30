@@ -3,33 +3,24 @@
 		trusted_proxies static private_ranges
 	}
 
-	order rate_limit before file_server
+	order rate_limit before handle
 }
 
 :3000 {
 	root * /usr/share/caddy/html
 
-	# Build output under /assets/ has content-hashed names, so it can be cached
-	# forever and skip the rate limit. `file` keeps a missing chunk (stale tab after a
-	# deploy) from being served as the SPA fallback with an immutable header.
-	@hashed {
-		path /assets/*
-		file
-	}
+	# Per-client-IP request limit. Hashed build output is exempt: a cold page load
+	# fetches several hundred of those files, and they are cached after the first visit.
 	@unhashed {
 		not {
 			path /assets/*
 			file
 		}
 	}
-	header @hashed Cache-Control "public, max-age=31536000, immutable"
-	header @unhashed Cache-Control "no-cache"
-
-	# Per-client-IP rate limiting for everything else
 	rate_limit @unhashed {
 		zone static {
 			key {client_ip}
-			events 300
+			events {$WEB_ASSET_RATE_LIMIT:3000}
 			window 1m
 		}
 	}
@@ -41,9 +32,32 @@
 		X-XSS-Protection "1; mode=block"
 	}
 
-	# SPA fallback
-	try_files {path} /index.html
-	file_server
+	# Build output under /assets is content-hashed, so a file never changes once served.
+	@asset {
+		path /assets/*
+		file
+	}
+	handle @asset {
+		header Cache-Control "public, max-age=31536000, immutable"
+		file_server
+	}
+
+	# A missing hashed file (a tab open across an upgrade) must 404, not get index.html.
+	@missing_asset {
+		path /assets/*
+		not file
+	}
+	handle @missing_asset {
+		header Cache-Control "no-store"
+		respond 404
+	}
+
+	# SPA fallback and unhashed files (index.html, sw.js, manifests) always revalidate
+	handle {
+		header Cache-Control "no-cache"
+		try_files {path} /index.html
+		file_server
+	}
 
 	# Access logs to stdout (default in Caddy)
 	log {
